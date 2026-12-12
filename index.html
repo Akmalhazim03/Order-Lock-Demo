@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body class="role-employee" data-role="0">
-    <!-- Full-screen interactive animated canvas + ambient layers -->
     <div id="bg-stage" aria-hidden="true">
       <canvas id="bgCanvas"></canvas>
       <div class="bg-pattern"></div>
@@ -124,7 +123,6 @@
           "Parcel Point C, Marang",
         ];
 
-      // In-memory classroom simulation. Never use browser state for real authorisation.
       let role, mode, bal, place, note, req, events, counter, edit, last;
 
       function log(action, status) {
@@ -148,7 +146,13 @@
 
       function btn(t, js, c = "") {
         return (
-          '<button class="' + c + '" onclick="' + js + '">' + t + "</button>"
+          '<button type="button" class="' +
+          c +
+          '" onclick="' +
+          js +
+          '">' +
+          t +
+          "</button>"
         );
       }
 
@@ -160,7 +164,7 @@
         return arr
           .map(
             (a, i) =>
-              '<button aria-pressed="' +
+              '<button type="button" aria-pressed="' +
               (i === n) +
               '" onclick="' +
               f +
@@ -191,7 +195,6 @@
           : "Deliver to " + q.value;
       }
 
-      // Include previous refunds on this order when choosing the reviewer.
       function rule(v) {
         const alreadyRefunded = 2000 - bal;
         return alreadyRefunded + v >= 500 ? 1 : 2;
@@ -271,7 +274,6 @@
           req = null;
           return draw("Customer confirmed. Delivery address updated.", "good");
         }
-        // Freeze the decision for this exact order, request and amount.
         req.approved = Object.freeze({
           order: 1042,
           id: req.id,
@@ -319,9 +321,7 @@
         draw("Simulated refund complete. The approval has been used.", "good");
       }
 
-      // Rebuild the role panel, status and history after each action.
       function draw(msg = "", cls = "") {
-        // Apply unmistakable body class + data-role for instant full-screen theme switch
         document.body.className = roleClasses[role];
         document.body.setAttribute("data-role", String(role));
         el("roleBadge").textContent = roleMeta[role].badge;
@@ -381,7 +381,7 @@
               '</p><div class="actions">' +
               (mode === 0 && !bal
                 ? "No refundable balance remains."
-                : '<button class="main">' +
+                : '<button type="submit" class="main">' +
                   (edit
                     ? "Submit revised amount"
                     : ["Request refund", "Request change", "Save note"][mode]) +
@@ -482,12 +482,6 @@
         el("log").scrollTop = 0;
       }
 
-      /* =========================================================
-         INTERACTIVE ROLE-SPECIFIC LIVE CANVAS BACKGROUND
-         - Employee (0): Floating geometric network nodes (Blue)
-         - Manager  (1): Golden executive matrix waves (Dark Gold)
-         - Customer (2): Warm rising boutique petals/bubbles (Coral/Plum)
-         ========================================================= */
       const canvas = el("bgCanvas");
       const ctx = canvas.getContext("2d");
       let motionOn = true;
@@ -522,7 +516,6 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (role === 0) {
-          // Employee: Connected blue operational nodes
           for (let i = 0; i < particles.length; i++) {
             const p = particles[i];
             p.x += p.vx;
@@ -550,7 +543,6 @@
             }
           }
         } else if (role === 1) {
-          // Manager: Executive gold & emerald security wave ribbons + embers
           const t = Date.now() * 0.0012;
           for (let w = 0; w < 3; w++) {
             ctx.beginPath();
@@ -575,7 +567,6 @@
             ctx.fill();
           });
         } else {
-          // Customer: Warm coral & magenta rising bokeh rings
           particles.forEach((p, idx) => {
             p.y -= 0.55;
             p.x += Math.sin(Date.now() * 0.001 + p.phase) * 0.4;
