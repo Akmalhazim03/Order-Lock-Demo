@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OrderLock • Kedai Rona</title>
+    <title>OrderLock - Kedai Rona</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body class="role-employee" data-role="0">
@@ -13,14 +13,9 @@
           <div class="brand">Order<span>Lock</span></div>
           <span class="role-badge" id="roleBadge">EMPLOYEE TERMINAL</span>
         </div>
-        <small>Kedai Rona &nbsp; / &nbsp; Classroom simulation</small>
+        <small>Kedai Rona / Classroom simulation</small>
         <div class="header-controls">
-          <button
-            type="button"
-            id="motionBtn"
-            onclick="toggleMotion()"
-            title="Toggle portal motion"
-          >
+          <button type="button" id="motionBtn" onclick="toggleMotion()">
             Motion: ON
           </button>
           <button type="button" onclick="reset()">Reset demo</button>
@@ -29,7 +24,6 @@
     </header>
 
     <main id="portal">
-      <!-- Motion background confined cleanly inside the portal -->
       <div class="portal-bg" aria-hidden="true">
         <canvas id="portalCanvas"></canvas>
         <div class="portal-grid"></div>
@@ -43,7 +37,7 @@
             </div>
             <h1>Order #1042</h1>
             <div class="role-subtitle" id="roleSubtitle">
-              Logged in as Aina • Standard Staff Privileges
+              Logged in as Aina - Standard Staff Privileges
             </div>
           </div>
           <nav aria-label="Simulated role" id="roles"></nav>
@@ -75,7 +69,7 @@
           <p>
             Try Delivery address and switch to Customer to confirm or deny through
             a simulated registered channel. Try Staff note for a low-risk action.
-            Refunds below RM500 require the customer’s confirmation. A cumulative
+            Refunds below RM500 require the customer confirmation. A cumulative
             refund of RM500 or more requires manager approval.
           </p>
           <p>
@@ -95,34 +89,34 @@
     </main>
 
     <script>
-      const el = (id) => document.getElementById(id),
-        money = (n) => "RM" + n.toLocaleString("en-US"),
-        names = ["Employee", "Manager", "Customer"],
-        people = ["Aina", "Farid", "Nadia"],
-        roleClasses = ["role-employee", "role-manager", "role-customer"],
-        roleMeta = [
-          {
-            badge: "EMPLOYEE TERMINAL",
-            kicker: "STAFF OPERATIONS WORKSPACE",
-            subtitle: "Logged in as Aina • Standard Staff Privileges",
-          },
-          {
-            badge: "MANAGER CONSOLE",
-            kicker: "EXECUTIVE APPROVAL COMMAND",
-            subtitle: "Logged in as Farid • High-Value Authorization (≥ RM500)",
-          },
-          {
-            badge: "CUSTOMER PORTAL",
-            kicker: "KEDAI RONA BUYER CHANNEL",
-            subtitle: "Logged in as Nadia R. • Verified Order Owner",
-          },
-        ],
-        types = ["Refund", "Delivery address", "Staff note"],
-        places = [
-          "Parcel Point A, Besut",
-          "Parcel Point B, Setiu",
-          "Parcel Point C, Marang",
-        ];
+      const el = (id) => document.getElementById(id);
+      const money = (n) => "RM" + n.toLocaleString("en-US");
+      const names = ["Employee", "Manager", "Customer"];
+      const people = ["Aina", "Farid", "Nadia"];
+      const roleClasses = ["role-employee", "role-manager", "role-customer"];
+      const roleMeta = [
+        {
+          badge: "EMPLOYEE TERMINAL",
+          kicker: "STAFF OPERATIONS WORKSPACE",
+          subtitle: "Logged in as Aina - Standard Staff Privileges",
+        },
+        {
+          badge: "MANAGER CONSOLE",
+          kicker: "EXECUTIVE APPROVAL COMMAND",
+          subtitle: "Logged in as Farid - High-Value Authorization (RM500+)",
+        },
+        {
+          badge: "CUSTOMER PORTAL",
+          kicker: "KEDAI RONA BUYER CHANNEL",
+          subtitle: "Logged in as Nadia R. - Verified Order Owner",
+        },
+      ];
+      const types = ["Refund", "Delivery address", "Staff note"];
+      const places = [
+        "Parcel Point A, Besut",
+        "Parcel Point B, Setiu",
+        "Parcel Point C, Marang",
+      ];
 
       let role, mode, bal, place, note, req, events, counter, edit, last;
 
@@ -146,16 +140,9 @@
         resizePortalCanvas();
       }
 
-      function btn(t, js, c = "") {
-        return (
-          '<button type="button" class="' +
-          c +
-          '" onclick="' +
-          js +
-          '">' +
-          t +
-          "</button>"
-        );
+      function btn(t, js, c) {
+        const cls = c ? ' class="' + c + '"' : "";
+        return '<button type="button"' + cls + ' onclick="' + js + '">' + t + "</button>";
       }
 
       function row(a, b) {
@@ -217,11 +204,12 @@
         }
         if (mode === 0) {
           value = Number(value);
-          if (!Number.isInteger(value) || value < 1 || value > bal)
+          if (!Number.isInteger(value) || value < 1 || value > bal) {
             return draw(
               "Choose a whole amount within the available balance.",
               "error",
             );
+          }
         }
         if (edit && req && value === req.value) {
           edit = false;
@@ -229,9 +217,10 @@
             "The amount is unchanged. The original approval still applies.",
           );
         }
-        let changed = edit && req;
-        if (changed)
-          log("R" + req.id + " • " + desc(req) + " superseded", "Invalidated");
+        const changed = Boolean(edit && req);
+        if (changed) {
+          log("R" + req.id + " / " + desc(req) + " superseded", "Invalidated");
+        }
         req = {
           id: ++counter,
           kind: mode,
@@ -243,7 +232,7 @@
         log(
           "R" +
             req.id +
-            " • " +
+            " / " +
             desc(req) +
             " requires " +
             names[req.reviewer].toLowerCase() +
@@ -260,10 +249,10 @@
 
       function decide(yes) {
         if (!req || req.approved || req.reviewer !== role) return;
-        let d = "R" + req.id + " • " + desc(req);
+        const d = "R" + req.id + " / " + desc(req);
         log(d, yes ? "Approved" : "Rejected");
         if (!yes) {
-          last = "Rejected • " + desc(req);
+          last = "Rejected / " + desc(req);
           req = null;
           return draw(
             "Rejected. The order and balance are unchanged.",
@@ -297,8 +286,9 @@
           role !== 0 ||
           req.kind !== 0 ||
           req.value > bal
-        )
+        ) {
           return;
+        }
         const approval = req.approved;
         if (
           approval.order !== 1042 ||
@@ -316,7 +306,7 @@
         bal -= req.value;
         last = money(req.value) + " refund processed";
         log(
-          "R" + req.id + " • " + desc(req) + " to original payment method",
+          "R" + req.id + " / " + desc(req) + " to original payment method",
           "Processed",
         );
         req = null;
@@ -341,14 +331,15 @@
           '</div><span class="tag ok">' +
           (role === 2 ? "Registered channel" : "MFA verified") +
           "</span></div>";
+
         if (role === 0) {
           out +=
-            '<h2>Manage order</h2><div class="sub">Nadia R. &nbsp; / &nbsp; 20 batik gift sets &nbsp; / &nbsp; Paid RM2,000</div>';
+            "<h2>Manage order</h2><div class=\"sub\">Nadia R. / 20 batik gift sets / Paid RM2,000</div>";
           if (!req || edit) {
-            if (!edit)
-              out +=
-                '<div id="tabs">' + switches(types, mode, "tab") + "</div>";
-            let opts =
+            if (!edit) {
+              out += '<div id="tabs">' + switches(types, mode, "tab") + "</div>";
+            }
+            const opts =
               mode === 1
                 ? places.filter((x) => x !== place)
                 : [
@@ -392,17 +383,18 @@
             if (edit) out += btn("Cancel edit", "edit=false;draw()");
           } else {
             out += '<div class="hint">' + desc(req) + "</div>";
-            if (req.approved)
+            if (req.approved) {
               out +=
                 '<p>Approval applies only to this amount and order.</p><div class="actions">' +
                 btn("Process refund", "processRefund()", "main") +
                 btn("Change amount", "edit=true;draw()") +
                 "</div>";
-            else
+            } else {
               out +=
                 "<p>Waiting for " +
                 names[req.reviewer].toLowerCase() +
                 " approval. You cannot approve your own request.</p>";
+            }
           }
         } else if (req && req.reviewer === role && !req.approved) {
           out +=
@@ -423,12 +415,14 @@
               "main",
             ) +
             "</div>";
-        } else
+        } else {
           out +=
             "<h2>No action required</h2><p>There is nothing waiting for your approval.</p>" +
             btn("Back to employee", "view(0)", "main");
+        }
+
         el("panel").innerHTML = out;
-        let state = req ? (req.approved ? "Approved" : "On hold") : "Ready";
+        const state = req ? (req.approved ? "Approved" : "On hold") : "Ready";
         el("decision").innerHTML =
           '<div class="flex"><div class="label">Order status</div><span class="tag ' +
           (req && !req.approved ? "hold" : "ok") +
@@ -459,6 +453,7 @@
                 "view(" + (req.approved ? 0 : req.reviewer) + ")",
               )
             : "");
+
         el("count").textContent =
           events.length +
           (events.length === 1 ? " event" : " events") +
@@ -485,12 +480,11 @@
         queueMicrotask(resizePortalCanvas);
       }
 
-      /* Motion confined strictly inside #portal */
       const portalEl = el("portal");
       const canvas = el("portalCanvas");
       const ctx = canvas.getContext("2d");
       let motionOn = true;
-      let dots = [];
+      const dots = [];
 
       function resizePortalCanvas() {
         if (!portalEl || !canvas) return;
