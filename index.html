@@ -6,24 +6,46 @@
     <title>OrderLock • Kedai Rona</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
+  <body data-role="0">
+    <!-- Interactive role-reactive background stage -->
+    <div id="bg-stage" aria-hidden="true">
+      <div class="bg-layer bg-employee"></div>
+      <div class="bg-layer bg-manager"></div>
+      <div class="bg-layer bg-customer"></div>
+      <div class="bg-overlay"></div>
+      <div class="bg-orb orb-1"></div>
+      <div class="bg-orb orb-2"></div>
+    </div>
+
     <header>
       <div class="wrap">
-        <div class="brand">Order<span>Lock</span></div>
-        <small>Kedai Rona &nbsp; / &nbsp; Classroom simulation</small
-        ><button onclick="reset()">Reset demo</button>
+        <div class="brand-group">
+          <div class="brand">Order<span>Lock</span></div>
+          <span class="role-badge" id="roleBadge">Employee Workspace</span>
+        </div>
+        <small>Kedai Rona &nbsp; / &nbsp; Classroom simulation</small>
+        <button onclick="reset()">Reset demo</button>
       </div>
     </header>
+
     <main>
       <div class="flex">
-        <h1>Order #1042</h1>
+        <div>
+          <h1>Order #1042</h1>
+          <div class="role-subtitle" id="roleSubtitle">
+            Operations Portal • Logged in as Aina (Staff)
+          </div>
+        </div>
         <nav aria-label="Simulated role" id="roles"></nav>
       </div>
+
       <div id="notice" role="status"></div>
+
       <div class="grid">
         <article id="panel"></article>
         <aside id="decision"></aside>
       </div>
+
       <section>
         <div class="flex title">
           <h3>Activity history</h3>
@@ -31,6 +53,7 @@
         </div>
         <div id="log" tabindex="0" aria-label="Activity history"></div>
       </section>
+
       <details>
         <summary>Presenter guide and demo assumptions</summary>
         <p>
@@ -53,27 +76,46 @@
           messages or payments. Refreshing clears all data.
         </p>
       </details>
+
       <footer>
         CSA34003 classroom prototype. All accounts and orders are fictional. Use
         the sample options only.
       </footer>
     </main>
+
     <script>
       const el = (id) => document.getElementById(id),
         money = (n) => "RM" + n.toLocaleString("en-US"),
         names = ["Employee", "Manager", "Customer"],
         people = ["Aina", "Farid", "Nadia"],
+        roleMeta = [
+          {
+            badge: "Employee Workspace",
+            subtitle: "Operations Portal • Logged in as Aina (Staff)",
+          },
+          {
+            badge: "Manager Console",
+            subtitle: "High-Value Authorization • Logged in as Farid (Manager)",
+          },
+          {
+            badge: "Customer Channel",
+            subtitle: "Verified Buyer Portal • Logged in as Nadia R. (Customer)",
+          },
+        ],
         types = ["Refund", "Delivery address", "Staff note"],
         places = [
           "Parcel Point A, Besut",
           "Parcel Point B, Setiu",
           "Parcel Point C, Marang",
         ];
+
       // In-memory classroom simulation. Never use browser state for real authorisation.
       let role, mode, bal, place, note, req, events, counter, edit, last;
+
       function log(action, status) {
         events.unshift([people[role], action, status]);
       }
+
       function reset() {
         window.scrollTo(0, 0);
         role = 0;
@@ -88,14 +130,17 @@
         events = [["Aina", "Staff sign-in verified with MFA", "Signed in"]];
         draw();
       }
+
       function btn(t, js, c = "") {
         return (
           '<button class="' + c + '" onclick="' + js + '">' + t + "</button>"
         );
       }
+
       function row(a, b) {
         return '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
       }
+
       function switches(arr, n, f) {
         return arr
           .map(
@@ -112,26 +157,31 @@
           )
           .join("");
       }
+
       function view(i) {
         role = i;
         edit = false;
         draw();
         window.scrollTo(0, 0);
       }
+
       function tab(i) {
         mode = i;
         draw();
       }
+
       function desc(q) {
         return q.kind === 0
           ? "Refund " + money(q.value)
           : "Deliver to " + q.value;
       }
+
       // Include previous refunds on this order when choosing the reviewer.
       function rule(v) {
         const alreadyRefunded = 2000 - bal;
         return alreadyRefunded + v >= 500 ? 1 : 2;
       }
+
       function submitRequest(e) {
         e.preventDefault();
         if (role !== 0 || (req && !edit)) return;
@@ -187,6 +237,7 @@
           changed ? "error" : "",
         );
       }
+
       function decide(yes) {
         if (!req || req.approved || req.reviewer !== role) return;
         let d = "R" + req.id + " • " + desc(req);
@@ -219,6 +270,7 @@
           "good",
         );
       }
+
       function processRefund() {
         if (
           !req ||
@@ -251,8 +303,14 @@
         req = null;
         draw("Simulated refund complete. The approval has been used.", "good");
       }
+
       // Rebuild the role panel, status and history after each action.
       function draw(msg = "", cls = "") {
+        // Switch body theme attribute for role-specific interface colors & background
+        document.body.setAttribute("data-role", String(role));
+        el("roleBadge").textContent = roleMeta[role].badge;
+        el("roleSubtitle").textContent = roleMeta[role].subtitle;
+
         el("notice").textContent = msg;
         el("notice").className = cls;
         el("roles").innerHTML = switches(names, role, "view");
