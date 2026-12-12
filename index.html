@@ -6,34 +6,45 @@
     <title>OrderLock • Kedai Rona</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body data-role="0">
-    <!-- Interactive role-reactive background stage -->
+  <body class="role-employee" data-role="0">
+    <!-- Full-screen interactive animated canvas + ambient layers -->
     <div id="bg-stage" aria-hidden="true">
-      <div class="bg-layer bg-employee"></div>
-      <div class="bg-layer bg-manager"></div>
-      <div class="bg-layer bg-customer"></div>
-      <div class="bg-overlay"></div>
-      <div class="bg-orb orb-1"></div>
-      <div class="bg-orb orb-2"></div>
+      <canvas id="bgCanvas"></canvas>
+      <div class="bg-pattern"></div>
+      <div class="bg-glow glow-a"></div>
+      <div class="bg-glow glow-b"></div>
     </div>
 
     <header>
       <div class="wrap">
         <div class="brand-group">
           <div class="brand">Order<span>Lock</span></div>
-          <span class="role-badge" id="roleBadge">Employee Workspace</span>
+          <span class="role-badge" id="roleBadge">EMPLOYEE TERMINAL</span>
         </div>
         <small>Kedai Rona &nbsp; / &nbsp; Classroom simulation</small>
-        <button onclick="reset()">Reset demo</button>
+        <div class="header-controls">
+          <button
+            type="button"
+            id="motionBtn"
+            onclick="toggleMotion()"
+            title="Toggle background animation"
+          >
+            Motion: ON
+          </button>
+          <button type="button" onclick="reset()">Reset demo</button>
+        </div>
       </div>
     </header>
 
     <main>
-      <div class="flex">
-        <div>
+      <div class="hero-bar">
+        <div class="hero-left">
+          <div class="role-kicker" id="roleKicker">
+            STAFF OPERATIONS WORKSPACE
+          </div>
           <h1>Order #1042</h1>
           <div class="role-subtitle" id="roleSubtitle">
-            Operations Portal • Logged in as Aina (Staff)
+            Logged in as Aina • Standard Staff Privileges
           </div>
         </div>
         <nav aria-label="Simulated role" id="roles"></nav>
@@ -88,18 +99,22 @@
         money = (n) => "RM" + n.toLocaleString("en-US"),
         names = ["Employee", "Manager", "Customer"],
         people = ["Aina", "Farid", "Nadia"],
+        roleClasses = ["role-employee", "role-manager", "role-customer"],
         roleMeta = [
           {
-            badge: "Employee Workspace",
-            subtitle: "Operations Portal • Logged in as Aina (Staff)",
+            badge: "EMPLOYEE TERMINAL",
+            kicker: "STAFF OPERATIONS WORKSPACE",
+            subtitle: "Logged in as Aina • Standard Staff Privileges",
           },
           {
-            badge: "Manager Console",
-            subtitle: "High-Value Authorization • Logged in as Farid (Manager)",
+            badge: "MANAGER CONSOLE",
+            kicker: "EXECUTIVE APPROVAL COMMAND",
+            subtitle: "Logged in as Farid • High-Value Authorization (≥ RM500)",
           },
           {
-            badge: "Customer Channel",
-            subtitle: "Verified Buyer Portal • Logged in as Nadia R. (Customer)",
+            badge: "CUSTOMER PORTAL",
+            kicker: "KEDAI RONA BUYER CHANNEL",
+            subtitle: "Logged in as Nadia R. • Verified Order Owner",
           },
         ],
         types = ["Refund", "Delivery address", "Staff note"],
@@ -306,9 +321,11 @@
 
       // Rebuild the role panel, status and history after each action.
       function draw(msg = "", cls = "") {
-        // Switch body theme attribute for role-specific interface colors & background
+        // Apply unmistakable body class + data-role for instant full-screen theme switch
+        document.body.className = roleClasses[role];
         document.body.setAttribute("data-role", String(role));
         el("roleBadge").textContent = roleMeta[role].badge;
+        el("roleKicker").textContent = roleMeta[role].kicker;
         el("roleSubtitle").textContent = roleMeta[role].subtitle;
 
         el("notice").textContent = msg;
@@ -464,7 +481,123 @@
           .join("");
         el("log").scrollTop = 0;
       }
+
+      /* =========================================================
+         INTERACTIVE ROLE-SPECIFIC LIVE CANVAS BACKGROUND
+         - Employee (0): Floating geometric network nodes (Blue)
+         - Manager  (1): Golden executive matrix waves (Dark Gold)
+         - Customer (2): Warm rising boutique petals/bubbles (Coral/Plum)
+         ========================================================= */
+      const canvas = el("bgCanvas");
+      const ctx = canvas.getContext("2d");
+      let motionOn = true;
+      let particles = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      for (let i = 0; i < 38; i++) {
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 3 + Math.random() * 7,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: (Math.random() - 0.5) * 0.7,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      function toggleMotion() {
+        motionOn = !motionOn;
+        el("motionBtn").textContent = motionOn ? "Motion: ON" : "Motion: OFF";
+        if (motionOn) animateBg();
+      }
+
+      function animateBg() {
+        if (!motionOn) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (role === 0) {
+          // Employee: Connected blue operational nodes
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+            if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(37, 99, 235, 0.35)";
+            ctx.fill();
+
+            for (let j = i + 1; j < particles.length; j++) {
+              const p2 = particles[j];
+              const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+              if (dist < 150) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.strokeStyle =
+                  "rgba(37, 99, 235," + (1 - dist / 150) * 0.22 + ")";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+              }
+            }
+          }
+        } else if (role === 1) {
+          // Manager: Executive gold & emerald security wave ribbons + embers
+          const t = Date.now() * 0.0012;
+          for (let w = 0; w < 3; w++) {
+            ctx.beginPath();
+            for (let x = 0; x <= canvas.width; x += 24) {
+              const y =
+                canvas.height * (0.28 + w * 0.22) +
+                Math.sin(x * 0.004 + t + w) * 38;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle =
+              w === 1 ? "rgba(245, 158, 11, 0.25)" : "rgba(16, 185, 129, 0.2)";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+          particles.forEach((p) => {
+            p.y -= 0.45;
+            if (p.y < -10) p.y = canvas.height + 10;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(251, 191, 36, 0.45)";
+            ctx.fill();
+          });
+        } else {
+          // Customer: Warm coral & magenta rising bokeh rings
+          particles.forEach((p, idx) => {
+            p.y -= 0.55;
+            p.x += Math.sin(Date.now() * 0.001 + p.phase) * 0.4;
+            if (p.y < -20) p.y = canvas.height + 20;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2);
+            ctx.fillStyle =
+              idx % 2 === 0
+                ? "rgba(225, 29, 72, 0.14)"
+                : "rgba(249, 115, 22, 0.15)";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "rgba(190, 24, 93, 0.24)";
+            ctx.stroke();
+          });
+        }
+        requestAnimationFrame(animateBg);
+      }
+
       reset();
+      animateBg();
     </script>
   </body>
 </html>
