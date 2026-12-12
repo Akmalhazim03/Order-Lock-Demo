@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OrderLock • Kedai Rona</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">Order<span>Lock</span></div>
+        <small>Kedai Rona &nbsp; / &nbsp; Classroom simulation</small
+        ><button onclick="reset()">Reset demo</button>
+      </div>
+    </header>
+    <main>
+      <div class="flex">
+        <h1>Order #1042</h1>
+        <nav aria-label="Simulated role" id="roles"></nav>
+      </div>
+      <div id="notice" role="status"></div>
+      <div class="grid">
+        <article id="panel"></article>
+        <aside id="decision"></aside>
+      </div>
+      <section>
+        <div class="flex title">
+          <h3>Activity history</h3>
+          <span class="sub" id="count"></span>
+        </div>
+        <div id="log" tabindex="0" aria-label="Activity history"></div>
+      </section>
+      <details>
+        <summary>Presenter guide and demo assumptions</summary>
+        <p>
+          Start with a refund of RM1,500. Choose Request refund, then switch to
+          Manager and approve. Back as Employee, use Change amount to submit
+          RM1,600. The previous approval expires. Switch to Manager and reject.
+          The balance stays at RM2,000.
+        </p>
+        <p>
+          Try Delivery address and switch to Customer to confirm or deny through
+          a simulated registered channel. Try Staff note for a low-risk action.
+          Refunds below RM500 require the customer’s confirmation. A cumulative
+          refund of RM500 or more requires manager approval.
+        </p>
+        <p>
+          One pending action at a time. Amounts are whole ringgit. The employee
+          must process an approved refund. Changing a refund amount invalidates
+          its previous approval. The prototype simulates separate identities,
+          records and payments in a single browser tab. No real authentication,
+          messages or payments. Refreshing clears all data.
+        </p>
+      </details>
+      <footer>
+        CSA34003 classroom prototype. All accounts and orders are fictional. Use
+        the sample options only.
+      </footer>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id),
+        money = (n) => "RM" + n.toLocaleString("en-US"),
+        names = ["Employee", "Manager", "Customer"],
+        people = ["Aina", "Farid", "Nadia"],
+        types = ["Refund", "Delivery address", "Staff note"],
+        places = [
+          "Parcel Point A, Besut",
+          "Parcel Point B, Setiu",
+          "Parcel Point C, Marang",
+        ];
+      // In-memory classroom simulation. Never use browser state for real authorisation.
+      let role, mode, bal, place, note, req, events, counter, edit, last;
+      function log(action, status) {
+        events.unshift([people[role], action, status]);
+      }
+      function reset() {
+        window.scrollTo(0, 0);
+        role = 0;
+        mode = 0;
+        bal = 2000;
+        place = places[0];
+        note = "None";
+        req = null;
+        counter = 0;
+        edit = false;
+        last = "No requests yet";
+        events = [["Aina", "Staff sign-in verified with MFA", "Signed in"]];
+        draw();
+      }
+      function btn(t, js, c = "") {
+        return (
+          '<button class="' + c + '" onclick="' + js + '">' + t + "</button>"
+        );
+      }
+      function row(a, b) {
+        return '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
+      }
+      function switches(arr, n, f) {
+        return arr
+          .map(
+            (a, i) =>
+              '<button aria-pressed="' +
+              (i === n) +
+              '" onclick="' +
+              f +
+              "(" +
+              i +
+              ')">' +
+              a +
+              "</button>",
+          )
+          .join("");
+      }
+      function view(i) {
+        role = i;
+        edit = false;
+        draw();
+        window.scrollTo(0, 0);
+      }
+      function tab(i) {
+        mode = i;
+        draw();
+      }
+      function desc(q) {
+        return q.kind === 0
+          ? "Refund " + money(q.value)
+          : "Deliver to " + q.value;
+      }
+      // Include previous refunds on this order when choosing the reviewer.
+      function rule(v) {
+        const alreadyRefunded = 2000 - bal;
+        return alreadyRefunded + v >= 500 ? 1 : 2;
+      }
+      function submitRequest(e) {
+        e.preventDefault();
+        if (role !== 0 || (req && !edit)) return;
+        let value = el("val").value;
+        if (mode === 2) {
+          note = value;
+          log("Staff note saved. " + note, "Allowed");
+          last = "Routine note saved";
+          return draw(
+            "Staff note saved immediately. No payment or address changed.",
+            "good",
+          );
+        }
+        if (mode === 0) {
+          value = Number(value);
+          if (!Number.isInteger(value) || value < 1 || value > bal)
+            return draw(
+              "Choose a whole amount within the available balance.",
+              "error",
+            );
+        }
+        if (edit && req && value === req.value) {
+          edit = false;
+          return draw(
+            "The amount is unchanged. The original approval still applies.",
+          );
+        }
+        let changed = edit && req;
+        if (changed)
+          log("R" + req.id + " • " + desc(req) + " superseded", "Invalidated");
+        req = {
+          id: ++counter,
+          kind: mode,
+          value,
+          reviewer: mode === 1 ? 2 : rule(value),
+          approved: false,
+        };
+        edit = false;
+        log(
+          "R" +
+            req.id +
+            " • " +
+            desc(req) +
+            " requires " +
+            names[req.reviewer].toLowerCase() +
+            " review",
+          "Held",
+        );
+        draw(
+          changed
+            ? "Previous approval invalidated. The new amount needs fresh approval."
+            : "Request held. No change has been applied.",
+          changed ? "error" : "",
+        );
+      }
+      function decide(yes) {
+        if (!req || req.approved || req.reviewer !== role) return;
+        let d = "R" + req.id + " • " + desc(req);
+        log(d, yes ? "Approved" : "Rejected");
+        if (!yes) {
+          last = "Rejected • " + desc(req);
+          req = null;
+          return draw(
+            "Rejected. The order and balance are unchanged.",
+            "error",
+          );
+        }
+        if (req.kind === 1) {
+          place = req.value;
+          last = "Address change confirmed";
+          req = null;
+          return draw("Customer confirmed. Delivery address updated.", "good");
+        }
+        // Freeze the decision for this exact order, request and amount.
+        req.approved = Object.freeze({
+          order: 1042,
+          id: req.id,
+          amount: req.value,
+          reviewer: role,
+        });
+        draw(
+          "Approved for " +
+            money(req.value) +
+            " only. No funds have moved yet.",
+          "good",
+        );
+      }
+      function processRefund() {
+        if (
+          !req ||
+          !req.approved ||
+          role !== 0 ||
+          req.kind !== 0 ||
+          req.value > bal
+        )
+          return;
+        const approval = req.approved;
+        if (
+          approval.order !== 1042 ||
+          approval.id !== req.id ||
+          approval.amount !== req.value ||
+          approval.reviewer !== rule(req.value)
+        ) {
+          req.approved = false;
+          log("Approval details changed", "Invalidated");
+          return draw(
+            "The approval no longer matches. Review this request again.",
+            "error",
+          );
+        }
+        bal -= req.value;
+        last = money(req.value) + " refund processed";
+        log(
+          "R" + req.id + " • " + desc(req) + " to original payment method",
+          "Processed",
+        );
+        req = null;
+        draw("Simulated refund complete. The approval has been used.", "good");
+      }
+      // Rebuild the role panel, status and history after each action.
+      function draw(msg = "", cls = "") {
+        el("notice").textContent = msg;
+        el("notice").className = cls;
+        el("roles").innerHTML = switches(names, role, "view");
+        let out =
+          '<div class="flex"><div class="label">' +
+          people[role] +
+          " / " +
+          names[role] +
+          '</div><span class="tag ok">' +
+          (role === 2 ? "Registered channel" : "MFA verified") +
+          "</span></div>";
+        if (role === 0) {
+          out +=
+            '<h2>Manage order</h2><div class="sub">Nadia R. &nbsp; / &nbsp; 20 batik gift sets &nbsp; / &nbsp; Paid RM2,000</div>';
+          if (!req || edit) {
+            if (!edit)
+              out +=
+                '<div id="tabs">' + switches(types, mode, "tab") + "</div>";
+            let opts =
+              mode === 1
+                ? places.filter((x) => x !== place)
+                : [
+                    "Pack as a gift",
+                    "Include a receipt",
+                    "Use paper packaging",
+                  ];
+            out +=
+              '<form onsubmit="submitRequest(event)"><label>' +
+              [
+                "Refund amount (RM)",
+                "New delivery address",
+                "Packing instruction",
+              ][mode] +
+              (mode === 0
+                ? '<input id="val" type="number" required min="1" max="' +
+                  bal +
+                  '" step="1" value="' +
+                  (edit
+                    ? Math.min(bal, req.value + 100)
+                    : Math.min(1500, bal)) +
+                  '">'
+                : '<select id="val">' +
+                  opts.map((a) => "<option>" + a + "</option>").join("") +
+                  "</select>") +
+              "</label><p>" +
+              [
+                "Refunds go back to the original payment method.",
+                "Confirmation goes to the contact already on file.",
+                "This instruction only affects packing.",
+              ][mode] +
+              '</p><div class="actions">' +
+              (mode === 0 && !bal
+                ? "No refundable balance remains."
+                : '<button class="main">' +
+                  (edit
+                    ? "Submit revised amount"
+                    : ["Request refund", "Request change", "Save note"][mode]) +
+                  "</button>") +
+              "</div></form>";
+            if (edit) out += btn("Cancel edit", "edit=false;draw()");
+          } else {
+            out += '<div class="hint">' + desc(req) + "</div>";
+            if (req.approved)
+              out +=
+                '<p>Approval applies only to this amount and order.</p><div class="actions">' +
+                btn("Process refund", "processRefund()", "main") +
+                btn("Change amount", "edit=true;draw()") +
+                "</div>";
+            else
+              out +=
+                "<p>Waiting for " +
+                names[req.reviewer].toLowerCase() +
+                " approval. You cannot approve your own request.</p>";
+          }
+        } else if (req && req.reviewer === role && !req.approved) {
+          out +=
+            "<h2>" +
+            (role === 1 ? "Review refund" : "Confirm this change") +
+            "</h2>" +
+            row("Request", "R" + req.id + " / #1042") +
+            row("Requested by", "Aina, employee") +
+            (req.kind === 0
+              ? row("Amount", money(req.value)) +
+                row("Destination", "Original payment method")
+              : row("From", place) + row("To", req.value)) +
+            '<div class="actions">' +
+            btn("Reject", "decide(false)", "bad") +
+            btn(
+              role === 1 ? "Approve refund" : "Confirm",
+              "decide(true)",
+              "main",
+            ) +
+            "</div>";
+        } else
+          out +=
+            "<h2>No action required</h2><p>There is nothing waiting for your approval.</p>" +
+            btn("Back to employee", "view(0)", "main");
+        el("panel").innerHTML = out;
+        let state = req ? (req.approved ? "Approved" : "On hold") : "Ready";
+        el("decision").innerHTML =
+          '<div class="flex"><div class="label">Order status</div><span class="tag ' +
+          (req && !req.approved ? "hold" : "ok") +
+          '">' +
+          state +
+          "</span></div><h2>" +
+          (req ? "R" + req.id + " / " + desc(req) : last) +
+          "</h2><p>" +
+          (req
+            ? req.approved
+              ? "Changing the amount cancels this approval."
+              : req.reviewer === 1
+                ? "Refunds including this request total " +
+                  money(2000 - bal + req.value) +
+                  ". At RM500 or more a separate manager must approve."
+                : req.kind === 1
+                  ? "The original customer must confirm a new destination."
+                  : "Small refunds require customer confirmation."
+            : "The employee is signed in. OrderLock checks each new request.") +
+          "</p>" +
+          row("Refundable balance", money(bal)) +
+          row("Delivery", place) +
+          (role !== 2 ? row("Staff note", note) : "") +
+          (req && role !== (req.approved ? 0 : req.reviewer)
+            ? btn(
+                "Switch to " +
+                  names[req.approved ? 0 : req.reviewer].toLowerCase(),
+                "view(" + (req.approved ? 0 : req.reviewer) + ")",
+              )
+            : "");
+        el("count").textContent =
+          events.length +
+          (events.length === 1 ? " event" : " events") +
+          ", newest first";
+        el("log").innerHTML = events
+          .map(
+            ([who, a, s]) =>
+              '<div class="event"><span>' +
+              who +
+              "</span><b>" +
+              a +
+              '</b><div class="tag ' +
+              (["Rejected", "Invalidated"].includes(s)
+                ? "bad"
+                : s === "Held"
+                  ? "hold"
+                  : "ok") +
+              '">' +
+              s +
+              "</div></div>",
+          )
+          .join("");
+        el("log").scrollTop = 0;
+      }
+      reset();
+    </script>
+  </body>
+</html>
